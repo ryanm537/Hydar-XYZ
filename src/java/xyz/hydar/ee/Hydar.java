@@ -1053,7 +1053,7 @@ public class Hydar {
 		if(threadCount.get()>Config.MAX_THREADS){
 			sendErrorNow(client,limiter,"503");
 			return false;
-		}else if(!limiter.acquire(Token.PERMANENT_STATE, Config.TC_PERMANENT_THREAD)) {
+		}else if(!limiter.acquireNow(Token.PERMANENT_STATE, Config.TC_PERMANENT_THREAD)) {
 			limiter.release(Token.PERMANENT_STATE, Config.TC_PERMANENT_THREAD); 
 			sendErrorNow(client,limiter,"429");
 			return false;
@@ -1338,6 +1338,17 @@ public class Hydar {
 			System.exit(0);
 		}
 	}
+	public static void updateLoop(){
+		while(alive) {
+			try {
+				for(Hydar hydar: hydars)
+					hydar.updateOnTimer();
+				Thread.sleep(1000);
+			}catch(Exception e) {
+				e.printStackTrace();
+			}
+		}
+	}
 	/**Start multiple hydars from multiple hydar.properties files. Different servlets can respond to different paths and hosts.*/
 	public static void main(String[] args) throws ClassNotFoundException, IOException, NamingException, InterruptedException {
 		if(args.length==0)
@@ -1353,6 +1364,7 @@ public class Hydar {
 				start301();
 			}
 			HydarUtil.TFAC.newThread(Hydar::inputLoop).start();
+			HydarUtil.TFAC.newThread(Hydar::updateLoop).start();
 			if(Config.TC_ENABLED){
 				try {
 					Class.forName("xyz.hydar.ee.HydarLimiter");
@@ -1363,9 +1375,6 @@ public class Hydar {
 			//server loop
 			while (alive) {
 				try{
-					for(Hydar hydar: hydars) {
-						hydar.updateOnTimer();
-					}
 					Socket client = server.accept();
 					if(!verifySocket(client))continue;
 					ServerThread connection = new ServerThread(client);
