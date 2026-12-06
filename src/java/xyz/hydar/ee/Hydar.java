@@ -282,6 +282,7 @@ class ServerThread implements Runnable {
 		}catch (SocketTimeoutException ste) {
 			//timed out(close)
 			if(!h1use) {
+				System.out.println("408 to "+client.getInetAddress());
 				sendError("408",Optional.empty());
 			}
 			close();
